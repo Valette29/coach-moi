@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Coach Moi 💪</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #f0e8ff; font-family: 'Trebuchet MS', sans-serif; min-height: 100vh; }
+#app { max-width: 480px; margin: 0 auto; min-height: 100vh; }
+button { cursor: pointer; font-family: inherit; }
+input { font-family: inherit; }
+input::placeholder { color: rgba(240,232,255,0.25); }
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: rgba(155,127,255,0.3); border-radius: 4px; }
+@keyframes pop { 0%{transform:scale(0.5);opacity:0} 70%{transform:scale(1.15)} 100%{transform:scale(1);opacity:1} }
+@keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.bd { width:7px;height:7px;border-radius:50%;background:#9B7FFF;display:inline-block;animation:bounce 1s ease infinite; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const LEVELS=[{name:"Débutante",min:0,icon:"🌱",color:"#8BC34A"},{name:"Motivée",min:100,icon:"🔥",color:"#FF9800"},{name:"Athlète",min:250,icon:"⚡",color:"#2196F3"},{name:"Guerrière",min:500,icon:"🏆",color:"#9C27B0"},{name:"Légende",min:1000,icon:"👑",color:"#FFD700"}];
+const REWARDS=[{pts:53,icon:"🎯",title:"Semaine parfaite !",desc:"53/53 pts — Tu es une machine !"},{pts:40,icon:"💪",title:"Excellente semaine",desc:"Plus de 40 pts — Bravo !"},{pts:26,icon:"👍",title:"Bonne semaine",desc:"La moitié des points — Continue !"},{pts:10,icon:"🌱",title:"Tu avances !",desc:"Les premières victoires comptent."}];
+const DAYS=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+const WORKOUTS=[{day:"Lun",label:"Circuit CAF",icon:"🔄"},{day:"Mar",label:"Arrière des cuisses",icon:"🦵"},{day:"Mer",label:"Affiner les bras",icon:"💪"},{day:"Jeu",label:"Cardio intense",icon:"❤️"},{day:"Ven",label:"Brûler 20kg de gras",icon:"🔥"},{day:"Sam",label:"Repos actif",icon:"🧘"},{day:"Dim",label:"Repos total",icon:"😴"}];
+const ITEMS=[{key:"sport",label:"Sport",icon:"🏃",pts:5},{key:"snack",label:"Sans grigno",icon:"🥗",pts:1},{key:"water",label:"Hydratation",icon:"💧",pts:1},{key:"steps",label:"7000 pas",icon:"👟",pts:1},{key:"gelule",label:"Gélule",icon:"💊",pts:1}];
+const MAX=53;
+
+function wk(){const n=new Date(),j=new Date(n.getFullYear(),0,1),w=Math.ceil(((n-j)/86400000+j.getDay()+1)/7);return "w"+n.getFullYear()+"-"+w;}
+function ew(){return Array.from({length:7},()=>({sport:false,snack:false,water:false,steps:false,gelule:false}));}
+function load(){try{const r=localStorage.getItem("coachmoi_v1");if(r)return JSON.parse(r);}catch{}return{totalPts:0,weeks:{},messages:[]};}
+function save(){try{localStorage.setItem("coachmoi_v1",JSON.stringify(S));}catch{}}
+function pts(week){let p=0;week.forEach(d=>{if(d.sport)p+=5;if(d.snack)p+=1;if(d.water)p+=1;if(d.steps)p+=1;if(d.gelule)p+=1;});return p;}
+function lv(p){let l=LEVELS[0];LEVELS.forEach(x=>{if(p>=x.min)l=x;});return l;}
+function nlv(p){return LEVELS.find(l=>p<l.min)||null;}
+
+let S=load(),tab="tracker",loading=false;
+
+function render(){
+  const K=wk(),W=S.weeks[K]||ew(),P=pts(W),L=lv(S.totalPts),NL=nlv(S.totalPts);
+  const pct=Math.round(P/MAX*100),lpct=NL?Math.round((S.totalPts-L.min)/(NL.min-L.min)*100):100;
+  const circ=2*Math.PI*22,off=circ*(1-pct/100);
+  const wr=REWARDS.find(r=>P>=r.pts);
+  const ti=(new Date().getDay()+6)%7;
+
+  document.getElementById("app").innerHTML=`
+  <div style="background:linear-gradient(180deg,#1a0a2e,#0a0a1f);padding:20px 20px 0;border-bottom:1px solid rgba(255,255,255,0.06);position:sticky;top:0;z-index:10;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+      <div><div style="font-size:11px;letter-spacing:3px;color:#9B7FFF;text-transform:uppercase;">Coach Moi</div><div style="font-size:22px;font-weight:bold;margin-top:2px;">Tableau de bord</div></div>
+      <div style="text-align:right;"><div style="font-size:28px;">${L.icon}</div><div style="font-size:11px;color:${L.color};font-weight:bold;">${L.name}</div></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:rgba(240,232,255,0.4);margin-bottom:5px;"><span>${S.totalPts} pts total</span><span>${NL?"→ "+NL.name+" à "+NL.min+" pts":"Niveau max !"}</span></div>
+      <div style="height:4px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;"><div style="height:100%;width:${lpct}%;background:${L.color};border-radius:4px;"></div></div>
+    </div>
+    <div style="background:rgba(155,127,255,0.08);border-radius:12px 12px 0 0;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+      <div><div style="font-size:11px;color:rgba(240,232,255,0.4);">Cette semaine</div><div style="font-size:26px;font-weight:bold;color:#9B7FFF;">${P}<span style="font-size:14px;color:rgba(240,232,255,0.3);font-weight:normal;">/${MAX} pts</span></div></div>
+      <div style="position:relative;width:56px;height:56px;">
+        <svg width="56" height="56" style="transform:rotate(-90deg);"><circle cx="28" cy="28" r="22" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4"/><circle cx="28" cy="28" r="22" fill="none" stroke="#9B7FFF" stroke-width="4" stroke-dasharray="${circ}" stroke-dashoffset="${off}" stroke-linecap="round"/></svg>
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:bold;">${pct}%</div>
+      </div>
+    </div>
+    <div style="display:flex;border-top:1px solid rgba(255,255,255,0.06);">
+      ${[["tracker","📋","Tracker"],["chat","💬","Coach"],["rewards","🏆","Récompenses"]].map(([t,i,l])=>`<button onclick="go('${t}')" style="flex:1;padding:12px 0;border:none;background:none;color:${tab===t?"#9B7FFF":"rgba(240,232,255,0.3)"};font-size:11px;border-bottom:2px solid ${tab===t?"#9B7FFF":"transparent"};"><div style="font-size:16px;">${i}</div><div>${l}</div></button>`).join("")}
+    </div>
+  </div>
+
+  ${tab==="tracker"?`<div style="padding:16px;">
+    <div style="background:${ti>=5?"rgba(255,255,255,0.03)":"rgba(155,127,255,0.12)"};border:1px solid ${ti>=5?"rgba(255,255,255,0.07)":"rgba(155,127,255,0.35)"};border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:center;gap:14px;">
+      <span style="font-size:36px;">${WORKOUTS[ti].icon}</span>
+      <div><div style="font-size:10px;color:rgba(240,232,255,0.4);letter-spacing:2px;text-transform:uppercase;">Aujourd'hui — ${WORKOUTS[ti].day}</div>
+      <div style="font-size:17px;font-weight:bold;">${WORKOUTS[ti].label}</div>
+      ${ti<5?`<div style="font-size:11px;color:#9B7FFF;">+5 pts si tu coches sport ✓</div>`:""}
+      </div>
+    </div>
+    <div style="margin-bottom:16px;">
+      <div style="font-size:10px;color:rgba(240,232,255,0.4);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">Programme semaine</div>
+      ${WORKOUTS.map((wo,i)=>{const isT=ti===i,done=(S.weeks[K]||ew())[i]?.sport;return`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:${isT?"rgba(155,127,255,0.1)":"rgba(255,255,255,0.02)"};border:1px solid ${isT?"rgba(155,127,255,0.25)":"rgba(255,255,255,0.05)"};margin-bottom:5px;"><span>${wo.icon}</span><span style="font-size:11px;color:rgba(240,232,255,0.4);width:28px;">${wo.day}</span><span style="font-size:13px;flex:1;color:${isT?"#f0e8ff":"rgba(240,232,255,0.55)"};font-weight:${isT?"bold":"normal"};text-decoration:${done?"line-through":"none"};">${wo.label}</span>${done?`<span style="color:#9B7FFF;">✓</span>`:""}${isT&&!done?`<span style="font-size:10px;color:#9B7FFF;background:rgba(155,127,255,0.15);padding:2px 7px;border-radius:20px;">Auj.</span>`:""}</div>`;}).join("")}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;">
+      ${ITEMS.map(it=>`<div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;"><span style="font-size:20px;">${it.icon}</span><div><div style="font-size:12px;font-weight:bold;">${it.label}</div><div style="font-size:11px;color:#9B7FFF;">+${it.pts}pt${it.pts>1?"s":""}</div></div></div>`).join("")}
+    </div>
+    <div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.07);border-radius:16px;overflow:hidden;">
+      <div style="display:grid;grid-template-columns:40px repeat(7,1fr);border-bottom:1px solid rgba(255,255,255,0.07);padding:8px 2px;">
+        <div></div>${DAYS.map(d=>`<div style="text-align:center;font-size:10px;color:rgba(240,232,255,0.4);">${d}</div>`).join("")}
+      </div>
+      ${ITEMS.map((it,ii)=>`<div style="display:grid;grid-template-columns:40px repeat(7,1fr);border-bottom:${ii<ITEMS.length-1?"1px solid rgba(255,255,255,0.05)":"none"};padding:5px 2px;align-items:center;">
+        <div style="text-align:center;font-size:16px;">${it.icon}</div>
+        ${W.map((day,di)=>`<div style="display:flex;justify-content:center;"><button class="tb" data-di="${di}" data-k="${it.key}" style="width:26px;height:26px;border-radius:6px;background:${day[it.key]?"#9B7FFF":"rgba(255,255,255,0.05)"};border:${day[it.key]?"none":"1px solid rgba(255,255,255,0.1)"};font-size:11px;color:${day[it.key]?"#fff":"transparent"};">✓</button></div>`).join("")}
+      </div>`).join("")}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px;">
+      ${ITEMS.map(it=>{const c=W.filter(d=>d[it.key]).length,m=it.key==="sport"?5:7,e=it.key==="sport"?c*5:c;return`<div style="background:rgba(155,127,255,0.08);border:1px solid rgba(155,127,255,0.15);border-radius:10px;padding:8px 4px;text-align:center;"><div>${it.icon}</div><div style="font-size:13px;font-weight:bold;color:#9B7FFF;">${c}/${m}</div><div style="font-size:10px;color:rgba(240,232,255,0.4);">+${e}pts</div></div>`;}).join("")}
+    </div>
+  </div>`:""}
+
+  ${tab==="chat"?`<div style="display:flex;flex-direction:column;height:calc(100vh - 280px);">
+    <div id="cm" style="flex:1;overflow-y:auto;padding:16px 16px 8px;">
+      ${(S.messages||[]).length===0?`<div style="background:rgba(155,127,255,0.08);border:1px solid rgba(155,127,255,0.2);border-radius:16px;padding:16px;font-size:14px;line-height:1.6;">Salut championne ! 🔥 Je suis ton coach. Parle-moi — je ne mâche pas mes mots.</div>`:""}
+      ${(S.messages||[]).map(m=>`<div style="margin-bottom:10px;display:flex;justify-content:${m.role==="user"?"flex-end":"flex-start"};"><div style="max-width:82%;padding:10px 14px;border-radius:${m.role==="user"?"16px 16px 4px 16px":"16px 16px 16px 4px"};background:${m.role==="user"?"#9B7FFF":"rgba(255,255,255,0.06)"};font-size:13px;line-height:1.55;">${m.text}</div></div>`).join("")}
+      ${loading?`<div style="display:flex;gap:5px;padding:8px;"><div class="bd" style="animation-delay:0s"></div><div class="bd" style="animation-delay:.15s"></div><div class="bd" style="animation-delay:.3s"></div></div>`:""}
+    </div>
+    <div style="padding:0 12px 8px;display:flex;flex-wrap:wrap;gap:6px;">
+      ${["J'ai craqué 😢","Super semaine ! 💪","Anti-flemme","Je suis nulle"].map(q=>`<button onclick="pi('${q}')" style="padding:5px 10px;border-radius:20px;background:rgba(155,127,255,0.1);border:1px solid rgba(155,127,255,0.25);color:rgba(240,232,255,0.7);font-size:11px;">${q}</button>`).join("")}
+    </div>
+    <div style="padding:8px 12px 20px;display:flex;gap:8px;border-top:1px solid rgba(255,255,255,0.07);">
+      <input id="ci" placeholder="Parle à ton coach..." style="flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:10px 14px;color:#f0e8ff;font-size:13px;outline:none;" onkeydown="if(event.key==='Enter')sc()"/>
+      <button onclick="sc()" style="padding:10px 16px;border-radius:12px;background:#9B7FFF;border:none;color:#fff;font-size:16px;">→</button>
+    </div>
+  </div>`:""}
+
+  ${tab==="rewards"?`<div style="padding:16px;padding-bottom:40px;">
+    <div style="background:${wr?"rgba(155,127,255,0.12)":"rgba(255,255,255,0.03)"};border:1px solid ${wr?"rgba(155,127,255,0.4)":"rgba(255,255,255,0.07)"};border-radius:16px;padding:20px;margin-bottom:16px;text-align:center;">
+      <div style="font-size:11px;color:rgba(240,232,255,0.4);letter-spacing:2px;margin-bottom:8px;">RÉCOMPENSE CETTE SEMAINE</div>
+      ${wr?`<div style="font-size:48px;">${wr.icon}</div><div style="font-size:18px;font-weight:bold;margin-top:8px;">${wr.title}</div><div style="font-size:13px;color:rgba(240,232,255,0.5);margin-top:4px;">${wr.desc}</div>`:`<div style="font-size:40px;">💤</div><div style="font-size:14px;color:rgba(240,232,255,0.4);margin-top:8px;">Coche tes activités pour débloquer !</div>`}
+    </div>
+    <div style="font-size:11px;color:rgba(240,232,255,0.4);letter-spacing:2px;margin-bottom:10px;">TOUTES LES RÉCOMPENSES</div>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px;">
+      ${REWARDS.map(r=>{const u=P>=r.pts;return`<div style="background:${u?"rgba(155,127,255,0.1)":"rgba(255,255,255,0.02)"};border:1px solid ${u?"rgba(155,127,255,0.3)":"rgba(255,255,255,0.07)"};border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;opacity:${u?1:0.5};"><span style="font-size:28px;">${u?r.icon:"🔒"}</span><div style="flex:1;"><div style="font-size:14px;font-weight:bold;">${r.title}</div><div style="font-size:12px;color:rgba(240,232,255,0.4);">${r.desc}</div></div><div style="font-size:12px;color:#9B7FFF;font-weight:bold;">${r.pts}pts</div></div>`;}).join("")}
+    </div>
+    <div style="font-size:11px;color:rgba(240,232,255,0.4);letter-spacing:2px;margin-bottom:10px;">NIVEAUX D'EXPERTISE</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${LEVELS.map(l=>{const c=l.name===L.name,u=S.totalPts>=l.min;return`<div style="background:${c?l.color+"20":"rgba(255,255,255,0.02)"};border:1px solid ${c?l.color+"60":"rgba(255,255,255,0.07)"};border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;opacity:${u?1:0.4};"><span style="font-size:28px;">${l.icon}</span><div><div style="font-size:14px;font-weight:bold;color:${c?l.color:"#f0e8ff"};">${l.name}${c?" ← Tu es ici":""}</div><div style="font-size:12px;color:rgba(240,232,255,0.4);">${l.min}+ pts</div></div></div>`;}).join("")}
+    </div>
+  </div>`:""}`;
+
+  document.querySelectorAll(".tb").forEach(b=>b.addEventListener("click",()=>tog(parseInt(b.dataset.di),b.dataset.k)));
+  if(tab==="chat"){const cm=document.getElementById("cm");if(cm)cm.scrollTop=cm.scrollHeight;}
+}
+
+function tog(di,key){
+  const K=wk(),W=[...(S.weeks[K]||ew())];
+  const was=W[di][key];
+  W[di]={...W[di],[key]:!was};
+  const d=!was?(key==="sport"?5:1):-(key==="sport"?5:1);
+  const ol=lv(S.totalPts);
+  S.totalPts=Math.max(0,S.totalPts+d);
+  S.weeks={...S.weeks,[K]:W};
+  save();
+  const nl=lv(S.totalPts);
+  if(!was&&nl.name!==ol.name)celeb(nl.icon+" Niveau "+nl.name+" !","Tu passes au niveau supérieur 🔥");
+  else if(!was&&S.totalPts%10===0)celeb("⭐ "+S.totalPts+" points !","Tu accumules les victoires !");
+  else render();
+}
+
+function celeb(t,s){
+  const el=document.createElement("div");
+  el.style.cssText="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;animation:fadeIn 0.3s;";
+  el.innerHTML=`<div style="font-size:72px;animation:pop 0.5s;">${t.split(" ")[0]}</div><div style="font-size:22px;font-weight:bold;color:#FFD700;">${t}</div><div style="font-size:14px;color:rgba(240,232,255,0.6);">${s}</div>`;
+  document.body.appendChild(el);
+  setTimeout(()=>{el.remove();render();},2500);
+}
+
+function go(t){tab=t;render();}
+function pi(v){const i=document.getElementById("ci");if(i)i.value=v;}
+
+async function sc(){
+  const i=document.getElementById("ci");
+  if(!i||!i.value.trim()||loading)return;
+  const msg=i.value.trim();i.value="";
+  S.messages=[...(S.messages||[]),{role:"user",text:msg}];
+  save();loading=true;render();
+  const K=wk(),W=S.weeks[K]||ew(),P=pts(W),L=lv(S.totalPts);
+  const sys=`Tu es un coach sportif français, sévère sans pitié mais jamais méchant. Coach militaire bienveillant, zéro excuse.
+Objectifs: perdre du poids, 5 séances/sem, 0 grignotage, 1.5L eau, 7000 pas, gélules. Programme: Lun=Circuit CAF, Mar=Arrière cuisses, Mer=Affiner bras, Jeu=Cardio intense, Ven=Brûler 20kg.
+Stats: ${S.totalPts}pts, niveau ${L.icon}${L.name}, ${P}/${MAX}pts semaine.
+RÈGLES: démotivée/craquée → SÉVÈRE, pas de bisounours. Bien travaillé → célèbre fort. Max 4 phrases. Direct, percutant. Ex: "La flemme ne brûle pas les graisses." "Tu veux changer ou juste en parler?"`;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,system:sys,messages:(S.messages||[]).slice(-10).map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.text}))})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error?.message||"err");
+    const rep=d.content?.map(b=>b.text||"").join("")||"Allez, on bouge !";
+    S.messages=[...(S.messages||[]),{role:"assistant",text:rep}];
+  }catch(e){
+    S.messages=[...(S.messages||[]),{role:"assistant",text:"Coach indisponible pour l'instant. Mais toi, t'as pas d'excuse pour éviter ta séance ! 💪"}];
+  }
+  loading=false;save();render();
+}
+
+render();
+</script>
+</body>
+</html>
